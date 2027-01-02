@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "33";
+const ASSET_VERSION = "34";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);

@@ -1004,9 +1004,14 @@ body.mode-friend #desktopHint {
   position: fixed;
   z-index: 4;
   display: none;
-  /* no visible cut frame while shooting: the whole camera picture is kept */
+  /* soft guide: the cut sits inside the white frame, the rest of the camera
+     picture is kept too and can be revealed in the editor */
   overflow: visible;
   pointer-events: none;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.32);
 }
 #pwVF img {
   position: absolute;
