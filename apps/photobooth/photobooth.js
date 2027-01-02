@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "36";
+const ASSET_VERSION = "37";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -1712,7 +1712,7 @@ function setBoothMode(m) {
   if (m === "puff") {
     const one = shootKind === "single";
     const wideScreen = innerWidth >= 900 && matchMedia("(pointer:fine)").matches;
-    pw.layoutId = one ? (wideScreen ? "L7" : "L10") : pw.layoutId === "L10" || pw.layoutId === "L7" ? "L8" : pw.layoutId;
+    pw.layoutId = one ? (wideScreen ? "L11" : "L10") : pw.layoutId === "L10" || pw.layoutId === "L7" ? "L8" : pw.layoutId;
     pw.poses = [];
     pw.flips = [];
     pw.active = 0;
@@ -2911,18 +2911,18 @@ function pwExtraCount() {
 function pwPuffBox(sw, sh, poseIdx) {
   const m = PW_META[poseIdx];
   const asp = m[0] / m[1];
-  /* wide (landscape) cut: Puff is a bit bigger and steps in from the edge so
-     you can stand right next to it and interact */
-  const wide = sw / sh > 1.3;
-  let h = sh * (wide ? 0.9 : 0.74) * pw.size,
+  /* landscape-ish cut (Photoism style, ~5:4): Puff is big and stands left of
+     centre so the two of you sit together in the middle of the picture */
+  const wide = sw / sh > 1.05;
+  let h = sh * (wide ? 0.84 : 0.74) * pw.size,
     w = h * asp;
-  const maxW = sw * (wide ? 0.4 : 0.62) * pw.size;
+  const maxW = sw * (wide ? 0.46 : 0.62) * pw.size;
   if (w > maxW) {
     w = maxW;
     h = w / asp;
   }
-  const inset = wide && !m[2] ? sw * 0.14 : 0;
-  return { w, h, x: pw.side === "left" ? inset : sw - w - inset, y: sh - h };
+  const off = wide && !m[2] ? Math.max(0, sw * 0.3 - w / 2) : 0;
+  return { w, h, x: pw.side === "left" ? off : sw - w - off, y: sh - h };
 }
 function pwSlotRects(layoutId) {
   const keep = builderState.layoutId;
@@ -3052,7 +3052,10 @@ function pwRenderWizard() {
     next.textContent = "Next";
     const g = document.createElement("div");
     g.id = "pwLayouts";
-    PW_LAYOUTS.filter((l) => l.id !== "L10").forEach((l) => {
+    const phoneUI = !(innerWidth >= 900 && matchMedia("(pointer:fine)").matches);
+    PW_LAYOUTS.filter(
+      (l) => l.id !== "L10" && (!phoneUI || Math.max(...pwSlotAspects(l.id)) <= 1.1 || l.id === pw.layoutId),
+    ).forEach((l) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "pwLay" + (pw.layoutId === l.id ? " sel" : "");
@@ -3260,7 +3263,7 @@ function pwLayoutVF() {
     botPad = 168,
     side = 14;
   // desktop: keep the guide smaller than the camera view - the space around it is captured too and can be zoomed out to later
-  const roomy = innerWidth >= 900 && matchMedia("(pointer:fine)").matches ? 0.74 : 1;
+  const roomy = innerWidth >= 900 && matchMedia("(pointer:fine)").matches ? 0.86 : 1;
   const aw = (innerWidth - side * 2) * roomy,
     ah = (innerHeight - topPad - botPad) * roomy;
   let w = aw,
@@ -3386,7 +3389,8 @@ function pwOpenPick() {
     const t = document.createElement("button");
     t.type = "button";
     t.className = "pwThumb";
-    t.style.aspectRatio = String(a);
+    t.style.height = "0";
+    t.style.paddingTop = (100 / a).toFixed(2) + "%";
     const bx = it.box || { x: 0, y: 0, w: 1, h: 1 };
     const im = document.createElement("img");
     im.src = it.url;
