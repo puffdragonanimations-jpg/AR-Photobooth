@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "32";
+const ASSET_VERSION = "33";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -2109,57 +2109,34 @@ function drawSmart(ctx, img, rx, ry, rw, rh) {
   drawCover(ctx, img, rx, ry, rw, rh);
 }
 
-function drawManual(ctx, img, rx, ry, rw, rh, tr, ext = 1) {
+function drawManual(ctx, img, rx, ry, rw, rh, tr, box = null) {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
   if (!iw || !ih) return;
 
-  // Base cover scale (panel always filled)
-  const coverScale = Math.max(rw / iw, rh / ih);
-
-  // Contain scale (smallest allowed)
-  const containScale = Math.min(rw / iw, rh / ih);
-
-  // Minimum zoom-out = contain relative to cover
-  const minMul = 1 / ext; /* zoom out only as far as the extra area that was captured */
+  // zoom 1 = the Puff-frame area of the photo (box) fills the slot; zoom out until the whole photo covers the slot
+  const bx = box || { x: 0, y: 0, w: 1, h: 1 };
+  const base = Math.max(rw / (iw * bx.w), rh / (ih * bx.h));
+  const coverAll = Math.max(rw / iw, rh / ih);
+  const minMul = Math.min(1, coverAll / base);
   const maxMul = 3.0;
-
   tr.scaleMul = clamp(tr.scaleMul || 1, minMul, maxMul);
+  tr.minMul = minMul;
 
-  const finalScale = coverScale * ext * tr.scaleMul;
+  const s = base * tr.scaleMul;
+  const drawW = iw * s,
+    drawH = ih * s;
+  // box centre sits on the slot centre, then the person's drag is added
+  let dx = rx + rw / 2 - (bx.x + bx.w / 2) * drawW + (tr.offsetX || 0);
+  let dy = ry + rh / 2 - (bx.y + bx.h / 2) * drawH + (tr.offsetY || 0);
+  // the photo never leaves the slot
+  const cx = clamp(dx, rx + rw - drawW, rx),
+    cy = clamp(dy, ry + rh - drawH, ry);
+  tr.offsetX = (tr.offsetX || 0) + (cx - dx);
+  tr.offsetY = (tr.offsetY || 0) + (cy - dy);
+  dx = cx;
+  dy = cy;
 
-  const drawW = iw * finalScale;
-  const drawH = ih * finalScale;
-
-  // Base centered position
-  let dx = rx + (rw - drawW) / 2;
-  let dy = ry + (rh - drawH) / 2;
-
-  // Clamp panning so image never leaves panel bounds
-  let offX = tr.offsetX || 0;
-  let offY = tr.offsetY || 0;
-
-  if (drawW > rw) {
-    const maxX = (drawW - rw) / 2;
-    offX = clamp(offX, -maxX, maxX);
-  } else {
-    offX = 0;
-  }
-
-  if (drawH > rh) {
-    const maxY = (drawH - rh) / 2;
-    offY = clamp(offY, -maxY, maxY);
-  } else {
-    offY = 0;
-  }
-
-  tr.offsetX = offX;
-  tr.offsetY = offY;
-
-  dx += offX;
-  dy += offY;
-
-  // Strict clipping to panel rectangle
   ctx.save();
   ctx.beginPath();
   ctx.rect(rx, ry, rw, rh);
@@ -2534,11 +2511,16 @@ async function drawStrip({ forExport } = { forExport: false }) {
       if (mode === "contain") drawContain(stripCtx, img, slot.x, slot.y, slot.w, slot.h);
       else if (mode === "cover") drawCover(stripCtx, img, slot.x, slot.y, slot.w, slot.h);
       else if (mode === "manual")
-        drawManual(stripCtx, img, slot.x, slot.y, slot.w, slot.h, builderState.slotTransforms[i], capturedItems[selectedIdxs[i]]?.ext || 1);
+        drawManual(stripCtx, img, slot.x, slot.y, slot.w, slot.h, builderState.slotTransforms[i], capturedItems[selectedIdxs[i]]?.box || null);
       else drawSmart(stripCtx, img, slot.x, slot.y, slot.w, slot.h);
     }
   }
 
+  if (document.body.classList.contains("pw-edit")) {
+    const zr = document.getElementById("pwZoom"),
+      m = builderState.slotTransforms[activeSlot]?.minMul;
+    if (zr && m) zr.min = m.toFixed(2);
+  }
   if (boothMode === "puff" && pw.poses.length) {
     for (let i = 0; i < layout.slots.length; i++) {
       const sl = layout.slots[i],
@@ -3247,54 +3229,38 @@ document.getElementById("pwShootSize").addEventListener("click", () => {
 });
 
 function pwCapture(cb) {
+  // normal photo: the WHOLE camera view is kept. The frame is decided later, in the editor (drag / zoom there).
   const capRect = getCaptureRect();
   const vf = pwVF.getBoundingClientRect();
   const dpr = Math.max(1, Math.min(3, (window.devicePixelRatio || 1) * (window.visualViewport?.scale || 1)));
-  const W = Math.round(capRect.width * dpr),
-    H = Math.round(capRect.height * dpr);
-  const full = document.createElement("canvas");
-  full.width = W;
-  full.height = H;
-  const fctx = full.getContext("2d", { willReadFrequently: true });
-  const crop = getCoverSrcRect(cameraEl.videoWidth, cameraEl.videoHeight, W, H);
-  fctx.save();
-  if (shouldMirrorPreview()) {
-    fctx.translate(W, 0);
-    fctx.scale(-1, 1);
-  }
-  fctx.drawImage(cameraEl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
-  fctx.restore();
-  // capture a WIDER area than the guide (up to 1.5x, same aspect) so the person can zoom out later in the editor
-  const E = Math.max(
-    1,
-    Math.min(1.5, (capRect.width - 2) / vf.width, (capRect.height - 2) / vf.height),
-  );
-  const vcx = vf.left - capRect.left + vf.width / 2,
-    vcy = vf.top - capRect.top + vf.height / 2;
-  const ew = vf.width * E,
-    eh = vf.height * E;
-  const ex = Math.min(Math.max(vcx - ew / 2, 0), capRect.width - ew),
-    ey = Math.min(Math.max(vcy - eh / 2, 0), capRect.height - eh);
-  // if the wider box had to slide to stay inside the camera, the guide is no longer centred: keep it simple and only extend by what fits centred
-  const centred = Math.abs(ex - (vcx - ew / 2)) < 1 && Math.abs(ey - (vcy - eh / 2)) < 1;
-  const Eu = centred ? E : 1;
-  const uw = vf.width * Eu,
-    uh = vf.height * Eu;
-  const rx = Math.round((vcx - uw / 2) * dpr),
-    ry = Math.round((vcy - uh / 2) * dpr);
-  const rw = Math.round(uw * dpr),
-    rh = Math.round(uh * dpr);
+  const k = Math.min(1, 1920 / Math.max(capRect.width * dpr, capRect.height * dpr));
+  const W = Math.round(capRect.width * dpr * k),
+    H = Math.round(capRect.height * dpr * k);
   const out = document.createElement("canvas");
-  out.width = rw;
-  out.height = rh;
+  out.width = W;
+  out.height = H;
   const octx = out.getContext("2d", { willReadFrequently: true });
-  octx.drawImage(full, rx, ry, rw, rh, 0, 0, rw, rh);
+  const crop = getCoverSrcRect(cameraEl.videoWidth, cameraEl.videoHeight, W, H);
+  octx.save();
+  if (shouldMirrorPreview()) {
+    octx.translate(W, 0);
+    octx.scale(-1, 1);
+  }
+  octx.drawImage(cameraEl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+  octx.restore();
   if (currentFilterId !== "none") {
-    const d = octx.getImageData(0, 0, rw, rh);
+    const d = octx.getImageData(0, 0, W, H);
     applyRecipeToImageData(d, currentRecipe);
     octx.putImageData(d, 0, 0);
   }
-  out.toBlob((b) => cb(b, Eu), "image/jpeg", 0.92);
+  // where the (invisible) Puff frame sits inside the photo, as fractions: the editor starts from this crop
+  const box = {
+    x: (vf.left - capRect.left) / capRect.width,
+    y: (vf.top - capRect.top) / capRect.height,
+    w: vf.width / capRect.width,
+    h: vf.height / capRect.height,
+  };
+  out.toBlob((b) => cb(b, box), "image/jpeg", 0.92);
 }
 async function pwShoot() {
   if (pw.busy) return;
@@ -3305,15 +3271,15 @@ async function pwShoot() {
   pw.busy = true;
   try {
     if (timingSeconds > 0) await runCountdownCustom(timingSeconds);
-    let ext = 1;
-    const blob = await new Promise((r) => pwCapture((b, e) => ((ext = e || 1), r(b))));
+    let box = null;
+    const blob = await new Promise((r) => pwCapture((b, bx) => ((box = bx), r(b))));
     if (!blob) {
       pbToast("Capture failed. Try again.");
       return;
     }
     const i = pw.cur;
     if (capturedItems[i]) URL.revokeObjectURL(capturedItems[i].url);
-    capturedItems[i] = { blob, url: URL.createObjectURL(blob), pose: -1, ext };
+    capturedItems[i] = { blob, url: URL.createObjectURL(blob), pose: -1, box };
     const n = pw.poses.length;
     if (pw.retake >= 0) {
       pw.retake = -1;
@@ -3357,8 +3323,7 @@ function pwRenderEditor() {
   }
   const tr = builderState.slotTransforms[activeSlot];
   const z = document.getElementById("pwZoom");
-  const ext = capturedItems[activeSlot]?.ext || 1;
-  z.min = (1 / ext).toFixed(2);
+  z.min = "0.3";
   z.value = tr ? tr.scaleMul || 1 : 1;
 }
 document.getElementById("pwZoom").addEventListener("input", (e) => {

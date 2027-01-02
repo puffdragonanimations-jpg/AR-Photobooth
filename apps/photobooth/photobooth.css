@@ -1004,9 +1004,8 @@ body.mode-friend #desktopHint {
   position: fixed;
   z-index: 4;
   display: none;
-  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.6);
-  outline: 2px dashed rgba(255, 255, 255, 0.85);
-  overflow: hidden;
+  /* no visible cut frame while shooting: the whole camera picture is kept */
+  overflow: visible;
   pointer-events: none;
 }
 #pwVF img {
