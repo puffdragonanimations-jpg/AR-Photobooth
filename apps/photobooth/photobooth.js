@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "29";
+const ASSET_VERSION = "32";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -2109,7 +2109,7 @@ function drawSmart(ctx, img, rx, ry, rw, rh) {
   drawCover(ctx, img, rx, ry, rw, rh);
 }
 
-function drawManual(ctx, img, rx, ry, rw, rh, tr) {
+function drawManual(ctx, img, rx, ry, rw, rh, tr, ext = 1) {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
   if (!iw || !ih) return;
@@ -2121,12 +2121,12 @@ function drawManual(ctx, img, rx, ry, rw, rh, tr) {
   const containScale = Math.min(rw / iw, rh / ih);
 
   // Minimum zoom-out = contain relative to cover
-  const minMul = 1; /* never zoom out past the frame: photo always covers the slot */
+  const minMul = 1 / ext; /* zoom out only as far as the extra area that was captured */
   const maxMul = 3.0;
 
   tr.scaleMul = clamp(tr.scaleMul || 1, minMul, maxMul);
 
-  const finalScale = coverScale * tr.scaleMul;
+  const finalScale = coverScale * ext * tr.scaleMul;
 
   const drawW = iw * finalScale;
   const drawH = ih * finalScale;
@@ -2534,7 +2534,7 @@ async function drawStrip({ forExport } = { forExport: false }) {
       if (mode === "contain") drawContain(stripCtx, img, slot.x, slot.y, slot.w, slot.h);
       else if (mode === "cover") drawCover(stripCtx, img, slot.x, slot.y, slot.w, slot.h);
       else if (mode === "manual")
-        drawManual(stripCtx, img, slot.x, slot.y, slot.w, slot.h, builderState.slotTransforms[i]);
+        drawManual(stripCtx, img, slot.x, slot.y, slot.w, slot.h, builderState.slotTransforms[i], capturedItems[selectedIdxs[i]]?.ext || 1);
       else drawSmart(stripCtx, img, slot.x, slot.y, slot.w, slot.h);
     }
   }
@@ -2843,7 +2843,25 @@ const pw = {
   retake: -1,
   busy: false,
   aspects: [],
+  // Puff size: phones get a smaller Puff by default so there is room to pose next to it
+  size: matchMedia("(pointer:coarse)").matches || innerWidth < 700 ? 0.7 : 1,
 };
+const PW_SIZES = [
+  ["S", 0.55],
+  ["M", 0.75],
+  ["L", 1],
+];
+function pwSizeLabel() {
+  let best = 0;
+  PW_SIZES.forEach((s, i) => {
+    if (Math.abs(s[1] - pw.size) < Math.abs(PW_SIZES[best][1] - pw.size)) best = i;
+  });
+  return best;
+}
+function pwCycleSize() {
+  pw.size = PW_SIZES[(pwSizeLabel() + 1) % PW_SIZES.length][1];
+  document.querySelectorAll(".pwSizeBtn").forEach((b) => (b.textContent = "Puff size: " + PW_SIZES[pwSizeLabel()][0]));
+}
 const pwImgs = new Map();
 function pwSrc(i) {
   return `../../shared/img/puff/pw${String(i + 1).padStart(2, "0")}.webp`;
@@ -2866,9 +2884,9 @@ function pwIsFlipped(slot) {
 function pwPuffBox(sw, sh, poseIdx) {
   const m = PW_META[poseIdx];
   const asp = m[0] / m[1];
-  let h = sh * 0.74,
+  let h = sh * 0.74 * pw.size,
     w = h * asp;
-  const maxW = sw * 0.62;
+  const maxW = sw * 0.62 * pw.size;
   if (w > maxW) {
     w = maxW;
     h = w / asp;
@@ -3080,6 +3098,15 @@ function pwRenderWizard() {
       pwRenderWizard();
     });
     side.appendChild(fl);
+    const sz = document.createElement("button");
+    sz.type = "button";
+    sz.className = "pwChip pwSizeBtn";
+    sz.textContent = "Puff size: " + PW_SIZES[pwSizeLabel()][0];
+    sz.addEventListener("click", () => {
+      pwCycleSize();
+      pwRenderWizard();
+    });
+    side.appendChild(sz);
     side.appendChild(pwRandomBtn());
     const wide = innerWidth >= 900;
     const n = pw.poses.length;
@@ -3174,6 +3201,7 @@ function pwStartShoot() {
   pwUpdateShoot();
 }
 function pwUpdateShoot() {
+  document.querySelectorAll(".pwSizeBtn").forEach((b) => (b.textContent = "Puff size: " + PW_SIZES[pwSizeLabel()][0]));
   const n = pw.poses.length;
   document.getElementById("pwCutLbl").textContent =
     `Cut ${Math.min(pw.cur + 1, n)} / ${n}` + (pw.retake >= 0 ? " · retake" : "");
@@ -3186,8 +3214,10 @@ function pwLayoutVF() {
   const topPad = 56,
     botPad = 168,
     side = 14;
-  const aw = innerWidth - side * 2,
-    ah = innerHeight - topPad - botPad;
+  // desktop: keep the guide smaller than the camera view - the space around it is captured too and can be zoomed out to later
+  const roomy = innerWidth >= 900 && matchMedia("(pointer:fine)").matches ? 0.74 : 1;
+  const aw = (innerWidth - side * 2) * roomy,
+    ah = (innerHeight - topPad - botPad) * roomy;
   let w = aw,
     h = w / a;
   if (h > ah) {
@@ -3197,7 +3227,7 @@ function pwLayoutVF() {
   pwVF.style.width = w + "px";
   pwVF.style.height = h + "px";
   pwVF.style.left = (innerWidth - w) / 2 + "px";
-  pwVF.style.top = topPad + (ah - h) / 2 + "px";
+  pwVF.style.top = topPad + ((innerHeight - topPad - botPad) - h) / 2 + "px";
   if (pw.poses[i] == null) {
     pwPuffOv.removeAttribute("src");
     pwPuffOv.style.display = "none";
@@ -3211,6 +3241,10 @@ function pwLayoutVF() {
 }
 addEventListener("resize", pwLayoutVF);
 document.getElementById("pwPoses").addEventListener("click", () => pwOpenWizard(2));
+document.getElementById("pwShootSize").addEventListener("click", () => {
+  pwCycleSize();
+  pwLayoutVF();
+});
 
 function pwCapture(cb) {
   const capRect = getCaptureRect();
@@ -3230,10 +3264,26 @@ function pwCapture(cb) {
   }
   fctx.drawImage(cameraEl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
   fctx.restore();
-  const rx = Math.round((vf.left - capRect.left) * dpr),
-    ry = Math.round((vf.top - capRect.top) * dpr);
-  const rw = Math.round(vf.width * dpr),
-    rh = Math.round(vf.height * dpr);
+  // capture a WIDER area than the guide (up to 1.5x, same aspect) so the person can zoom out later in the editor
+  const E = Math.max(
+    1,
+    Math.min(1.5, (capRect.width - 2) / vf.width, (capRect.height - 2) / vf.height),
+  );
+  const vcx = vf.left - capRect.left + vf.width / 2,
+    vcy = vf.top - capRect.top + vf.height / 2;
+  const ew = vf.width * E,
+    eh = vf.height * E;
+  const ex = Math.min(Math.max(vcx - ew / 2, 0), capRect.width - ew),
+    ey = Math.min(Math.max(vcy - eh / 2, 0), capRect.height - eh);
+  // if the wider box had to slide to stay inside the camera, the guide is no longer centred: keep it simple and only extend by what fits centred
+  const centred = Math.abs(ex - (vcx - ew / 2)) < 1 && Math.abs(ey - (vcy - eh / 2)) < 1;
+  const Eu = centred ? E : 1;
+  const uw = vf.width * Eu,
+    uh = vf.height * Eu;
+  const rx = Math.round((vcx - uw / 2) * dpr),
+    ry = Math.round((vcy - uh / 2) * dpr);
+  const rw = Math.round(uw * dpr),
+    rh = Math.round(uh * dpr);
   const out = document.createElement("canvas");
   out.width = rw;
   out.height = rh;
@@ -3244,7 +3294,7 @@ function pwCapture(cb) {
     applyRecipeToImageData(d, currentRecipe);
     octx.putImageData(d, 0, 0);
   }
-  out.toBlob((b) => cb(b), "image/jpeg", 0.92);
+  out.toBlob((b) => cb(b, Eu), "image/jpeg", 0.92);
 }
 async function pwShoot() {
   if (pw.busy) return;
@@ -3255,14 +3305,15 @@ async function pwShoot() {
   pw.busy = true;
   try {
     if (timingSeconds > 0) await runCountdownCustom(timingSeconds);
-    const blob = await new Promise((r) => pwCapture(r));
+    let ext = 1;
+    const blob = await new Promise((r) => pwCapture((b, e) => ((ext = e || 1), r(b))));
     if (!blob) {
       pbToast("Capture failed. Try again.");
       return;
     }
     const i = pw.cur;
     if (capturedItems[i]) URL.revokeObjectURL(capturedItems[i].url);
-    capturedItems[i] = { blob, url: URL.createObjectURL(blob), pose: -1 };
+    capturedItems[i] = { blob, url: URL.createObjectURL(blob), pose: -1, ext };
     const n = pw.poses.length;
     if (pw.retake >= 0) {
       pw.retake = -1;
@@ -3305,7 +3356,10 @@ function pwRenderEditor() {
     row.appendChild(p);
   }
   const tr = builderState.slotTransforms[activeSlot];
-  document.getElementById("pwZoom").value = tr ? tr.scaleMul || 1 : 1;
+  const z = document.getElementById("pwZoom");
+  const ext = capturedItems[activeSlot]?.ext || 1;
+  z.min = (1 / ext).toFixed(2);
+  z.value = tr ? tr.scaleMul || 1 : 1;
 }
 document.getElementById("pwZoom").addEventListener("input", (e) => {
   ensureSlotMapping();

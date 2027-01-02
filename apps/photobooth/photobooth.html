@@ -8,7 +8,7 @@
     />
     <title>Puff Dragon AR Viewer</title>
 
-    <link rel="stylesheet" href="photobooth.css?v=30">
+    <link rel="stylesheet" href="photobooth.css?v=32">
   </head>
 
   <body>
@@ -174,7 +174,7 @@
             <div class="ctrlGroup pwOnly">
               <div class="ctrlTitle">Your photo</div>
               <div id="pwEditCuts"></div>
-              <div class="hint" style="margin:8px 0 4px">Drag to move, pinch or slide to zoom. Puff stays put.</div>
+              <div class="hint" style="margin:8px 0 4px">Drag to move, pinch or slide to zoom in / out. Puff stays put.</div>
               <input id="pwZoom" type="range" min="1" max="3" step="0.01" value="1">
             </div>
 
@@ -220,7 +220,7 @@
       <div id="pwFoot"><button id="pwBack" class="pwBtn" type="button">Back</button><button id="pwNext" class="pwBtn pri" type="button">Next</button></div>
     </div>
     <div id="pwVF"><img id="pwPuffOv" alt=""></div>
-    <div id="pwShootBar"><button id="pwPoses" class="pwChip" type="button">&lsaquo; Poses</button><div id="pwCutLbl">Cut 1 / 4</div><span style="width:84px"></span></div>
+    <div id="pwShootBar"><button id="pwPoses" class="pwChip" type="button">&lsaquo; Poses</button><div id="pwCutLbl">Cut 1 / 4</div><button id="pwShootSize" class="pwChip pwSizeBtn" type="button">Puff size</button></div>
 
     <div id="modeOverlay" aria-hidden="true">
       <h2>Pick your photobooth</h2>
@@ -268,6 +268,6 @@
       </div>
     </div>
     
-<script src="photobooth.js?v=29"></script>
+<script src="photobooth.js?v=32"></script>
   </body>
 </html>
