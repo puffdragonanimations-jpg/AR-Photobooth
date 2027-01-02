@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "34";
+const ASSET_VERSION = "36";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -1699,7 +1699,7 @@ function setBoothMode(m) {
   capturedItems.length = 0;
   updateCapturedUI();
   puffEl.style.display = m === "friend" || m === "puff" ? "none" : "";
-  document.body.classList.remove("pw-shoot", "pw-edit");
+  document.body.classList.remove("pw-shoot", "pw-edit", "pw-pick");
   pwCloseWizard();
   const pairNow = String(builderState.layoutId).startsWith("P");
   if (m === "friend") {
@@ -2524,7 +2524,8 @@ async function drawStrip({ forExport } = { forExport: false }) {
   if (boothMode === "puff" && pw.poses.length) {
     for (let i = 0; i < layout.slots.length; i++) {
       const sl = layout.slots[i],
-        pi = pw.poses[i];
+        cit = capturedItems[selectedIdxs[i]],
+        pi = cit && cit.ppose != null ? cit.ppose : pw.poses[i];
       if (pi == null) continue;
       const pim = pwImg(pi);
       if (!(pim.complete && pim.naturalWidth)) {
@@ -2539,7 +2540,7 @@ async function drawStrip({ forExport } = { forExport: false }) {
       stripCtx.beginPath();
       stripCtx.rect(sl.x, sl.y, sl.w, sl.h);
       stripCtx.clip();
-      if (pwIsFlipped(i)) {
+      if (cit && cit.ppose != null ? cit.pflip : pwIsFlipped(i)) {
         stripCtx.translate(sl.x + b.x + b.w, sl.y + b.y);
         stripCtx.scale(-1, 1);
         stripCtx.drawImage(pim, 0, 0, b.w, b.h);
@@ -2560,6 +2561,30 @@ async function drawStrip({ forExport } = { forExport: false }) {
     }
   }
 
+  if (boothMode === "puff" && layout.slots.length) {
+    /* date line in the bottom margin, like a real photobooth strip */
+    const W = stripCanvas.width,
+      H = stripCanvas.height;
+    const lowest = Math.max(...layout.slots.map((s) => s.y + s.h));
+    const free = H - lowest;
+    const hex = (frameColor || "#000").replace("#", "");
+    const lum =
+      (0.299 * parseInt(hex.slice(0, 2), 16) + 0.587 * parseInt(hex.slice(2, 4), 16) + 0.114 * parseInt(hex.slice(4, 6), 16)) /
+      255;
+    const fs = Math.min(free * 0.32, W * 0.034);
+    if (free > 28 && fs >= 9) {
+      const d = new Date(),
+        p2 = (x) => String(x).padStart(2, "0");
+      stripCtx.save();
+      stripCtx.fillStyle = lum > 0.6 ? "#060d3d" : "#ffffff";
+      stripCtx.globalAlpha = 0.9;
+      stripCtx.textAlign = "center";
+      stripCtx.textBaseline = "middle";
+      stripCtx.font = `700 ${fs}px "Charlevoix Pro", system-ui, sans-serif`;
+      stripCtx.fillText(`PUFF DRAGON · ${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, W / 2, lowest + free / 2);
+      stripCtx.restore();
+    }
+  }
   const logoImg = await getLogoImage();
   if (logoImg) {
     const top = layout.logoRect || layout.topBar;
@@ -2815,6 +2840,10 @@ const PW_LAYOUTS = [
   { id: "L14", name: "3 photos · logo" },
 ];
 const pw = {
+  xposes: [],
+  extra: 0,
+  pickMap: null,
+  pick: [],
   layoutId: "L10",
   side: "left",
   poses: [],
@@ -2856,24 +2885,44 @@ function pwImg(i) {
   }
   return pwImgs.get(i);
 }
+function pwFlipCalc(poseIdx, userFlip) {
+  const m = PW_META[poseIdx] || ["", "", ""];
+  const base = m[2] === "L" ? pw.side === "right" : m[2] === "R" ? pw.side === "left" : false;
+  return base !== !!userFlip;
+}
 function pwIsFlipped(slot) {
   if (pw.poses[slot] == null) return false;
-  const m = PW_META[pw.poses[slot]] || ["", "", ""];
-  const base = m[2] === "L" ? pw.side === "right" : m[2] === "R" ? pw.side === "left" : false;
-  return base !== !!pw.flips[slot];
+  return pwFlipCalc(pw.poses[slot], pw.flips[slot]);
+}
+/* shots: the first n follow the chosen poses, extra shots get spare poses */
+function pwShot(k) {
+  const n = pw.poses.length;
+  if (k < n) return { pose: pw.poses[k], flip: pwIsFlipped(k) };
+  const p = pw.xposes[k - n];
+  return { pose: p, flip: p == null ? false : pwFlipCalc(p, false) };
+}
+function pwExtraCount() {
+  const n = pw.poses.length,
+    a = pw.aspects || [];
+  if (/^P/.test(pw.layoutId) || !n) return 0;
+  return a.every((x) => Math.abs(x - a[0]) < 0.02) ? 2 : 0;
 }
 // one rule for preview, thumbnails and export: where Puff sits inside a slot of size sw x sh
 function pwPuffBox(sw, sh, poseIdx) {
   const m = PW_META[poseIdx];
   const asp = m[0] / m[1];
-  let h = sh * 0.74 * pw.size,
+  /* wide (landscape) cut: Puff is a bit bigger and steps in from the edge so
+     you can stand right next to it and interact */
+  const wide = sw / sh > 1.3;
+  let h = sh * (wide ? 0.9 : 0.74) * pw.size,
     w = h * asp;
-  const maxW = sw * 0.62 * pw.size;
+  const maxW = sw * (wide ? 0.4 : 0.62) * pw.size;
   if (w > maxW) {
     w = maxW;
     h = w / asp;
   }
-  return { w, h, x: pw.side === "left" ? 0 : sw - w, y: sh - h };
+  const inset = wide && !m[2] ? sw * 0.14 : 0;
+  return { w, h, x: pw.side === "left" ? inset : sw - w - inset, y: sh - h };
 }
 function pwSlotRects(layoutId) {
   const keep = builderState.layoutId;
@@ -2967,7 +3016,7 @@ const pwWizard = document.getElementById("pwWizard");
 const pwBody = document.getElementById("pwBody");
 function pwOpenWizard(step) {
   pw.step = step || 1;
-  document.body.classList.remove("pw-shoot", "pw-edit");
+  document.body.classList.remove("pw-shoot", "pw-edit", "pw-pick");
   closeBuilder();
   pwWizard.classList.add("show");
   pwWizard.setAttribute("aria-hidden", "false");
@@ -3173,6 +3222,18 @@ function pwStartShoot() {
   capturedItems.length = 0;
   pw.cur = 0;
   pw.retake = -1;
+  pw.pickMap = null;
+  pw.extra = pwExtraCount();
+  pw.xposes = [];
+  {
+    const used = new Set(pw.poses),
+      pool = PW_META.map((_, i) => i).filter((i) => !used.has(i));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    for (let i = 0; i < pw.extra; i++) pw.xposes.push(pool[i % pool.length]);
+  }
   builderState.layoutId = pw.layoutId;
   builderState.fitMode = "manual";
   builderState.slotToCapture = [];
@@ -3184,15 +3245,17 @@ function pwStartShoot() {
 }
 function pwUpdateShoot() {
   document.querySelectorAll(".pwSizeBtn").forEach((b) => (b.textContent = "Puff size: " + PW_SIZES[pwSizeLabel()][0]));
-  const n = pw.poses.length;
+  const n = pw.poses.length,
+    T = n + (pw.extra || 0);
   document.getElementById("pwCutLbl").textContent =
-    `Cut ${Math.min(pw.cur + 1, n)} / ${n}` + (pw.retake >= 0 ? " · retake" : "");
+    `Shot ${Math.min(pw.cur + 1, T)} / ${T}` + (pw.retake >= 0 ? " · retake" : "");
   pwLayoutVF();
 }
 function pwLayoutVF() {
   if (!document.body.classList.contains("pw-shoot")) return;
-  const i = Math.min(pw.cur, pw.poses.length - 1);
-  const a = pw.aspects[i] || 0.75;
+  const i = Math.min(pw.cur, pw.poses.length + (pw.extra || 0) - 1);
+  const a = pw.aspects[Math.min(i, pw.poses.length - 1)] || 0.75;
+  const sh = pwShot(i);
   const topPad = 56,
     botPad = 168,
     side = 14;
@@ -3210,16 +3273,16 @@ function pwLayoutVF() {
   pwVF.style.height = h + "px";
   pwVF.style.left = (innerWidth - w) / 2 + "px";
   pwVF.style.top = topPad + ((innerHeight - topPad - botPad) - h) / 2 + "px";
-  if (pw.poses[i] == null) {
+  if (sh.pose == null) {
     pwPuffOv.removeAttribute("src");
     pwPuffOv.style.display = "none";
     return;
   }
   pwPuffOv.style.display = "";
-  const b = pwPuffBox(w, h, pw.poses[i]);
-  pwPuffOv.src = pwSrc(pw.poses[i]);
+  const b = pwPuffBox(w, h, sh.pose);
+  pwPuffOv.src = pwSrc(sh.pose);
   pwPuffOv.style.cssText =
-    `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;` + (pwIsFlipped(i) ? "transform:scaleX(-1)" : "");
+    `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;` + (sh.flip ? "transform:scaleX(-1)" : "");
 }
 addEventListener("resize", pwLayoutVF);
 document.getElementById("pwPoses").addEventListener("click", () => pwOpenWizard(2));
@@ -3279,20 +3342,101 @@ async function pwShoot() {
     }
     const i = pw.cur;
     if (capturedItems[i]) URL.revokeObjectURL(capturedItems[i].url);
-    capturedItems[i] = { blob, url: URL.createObjectURL(blob), pose: -1, box };
-    const n = pw.poses.length;
+    const sh = pwShot(i),
+      vfr = pwVF.getBoundingClientRect();
+    const pb = sh.pose != null ? pwPuffBox(vfr.width, vfr.height, sh.pose) : null;
+    capturedItems[i] = {
+      blob,
+      url: URL.createObjectURL(blob),
+      pose: -1,
+      box,
+      ppose: sh.pose,
+      pflip: sh.flip,
+      pb: pb && { x: pb.x / vfr.width, y: pb.y / vfr.height, w: pb.w / vfr.width, h: pb.h / vfr.height },
+    };
+    const n = pw.poses.length,
+      T = n + (pw.extra || 0);
     if (pw.retake >= 0) {
       pw.retake = -1;
-      pwOpenEditor(i);
+      const pos = pw.pickMap ? pw.pickMap.indexOf(i) : i;
+      pwOpenEditor(Math.max(0, pos));
     } else {
       pw.cur++;
-      if (pw.cur >= n) pwOpenEditor(0);
-      else pwUpdateShoot();
+      if (pw.cur >= T) {
+        if (pw.extra) pwOpenPick();
+        else pwOpenEditor(0);
+      } else pwUpdateShoot();
     }
   } finally {
     pw.busy = false;
   }
 }
+
+// ---------- pick your best shots (extra shots are taken on purpose) ----------
+const pwPickEl = document.getElementById("pwPick");
+function pwOpenPick() {
+  const n = pw.poses.length;
+  pw.pick = [];
+  document.body.classList.remove("pw-shoot");
+  document.body.classList.add("pw-pick");
+  const grid = document.getElementById("pwPickGrid");
+  grid.innerHTML = "";
+  const a = pw.aspects[0] || 0.75;
+  capturedItems.forEach((it, k) => {
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "pwThumb";
+    t.style.aspectRatio = String(a);
+    const bx = it.box || { x: 0, y: 0, w: 1, h: 1 };
+    const im = document.createElement("img");
+    im.src = it.url;
+    im.alt = "";
+    im.style.cssText = `width:${100 / bx.w}%;height:${100 / bx.h}%;left:${(-bx.x / bx.w) * 100}%;top:${(-bx.y / bx.h) * 100}%`;
+    t.appendChild(im);
+    if (it.ppose != null && it.pb) {
+      const p = document.createElement("img");
+      p.src = pwSrc(it.ppose);
+      p.alt = "";
+      p.className = "pp";
+      p.style.cssText =
+        `left:${it.pb.x * 100}%;top:${it.pb.y * 100}%;width:${it.pb.w * 100}%;height:${it.pb.h * 100}%;` +
+        (it.pflip ? "transform:scaleX(-1)" : "");
+      t.appendChild(p);
+    }
+    const bd = document.createElement("span");
+    bd.className = "bd";
+    t.appendChild(bd);
+    t.addEventListener("click", () => {
+      const at = pw.pick.indexOf(k);
+      if (at >= 0) pw.pick.splice(at, 1);
+      else if (pw.pick.length < n) pw.pick.push(k);
+      pwPickRefresh();
+    });
+    grid.appendChild(t);
+  });
+  pwPickRefresh();
+}
+function pwPickRefresh() {
+  const n = pw.poses.length;
+  document.querySelectorAll("#pwPickGrid .pwThumb").forEach((t, k) => {
+    const at = pw.pick.indexOf(k);
+    t.classList.toggle("on", at >= 0);
+    t.querySelector(".bd").textContent = at >= 0 ? String(at + 1) : "";
+  });
+  document.getElementById("pwPickTitle").textContent = `Pick your ${n} best shot${n > 1 ? "s" : ""} · ${pw.pick.length}/${n}`;
+  document.getElementById("pwPickGo").disabled = pw.pick.length !== n;
+}
+document.getElementById("pwPickGo").addEventListener("click", () => {
+  if (pw.pick.length !== pw.poses.length) return;
+  pw.pickMap = pw.pick.slice();
+  document.body.classList.remove("pw-pick");
+  builderState.slotTransforms = [];
+  pwOpenEditor(0);
+});
+document.getElementById("pwPickAgain").addEventListener("click", () => {
+  document.body.classList.remove("pw-pick");
+  pwStartShoot();
+});
 
 // ---------- editing: zoom the person, pick the frame colour ----------
 function pwOpenEditor(slot) {
@@ -3301,7 +3445,7 @@ function pwOpenEditor(slot) {
   document.body.classList.remove("pw-shoot");
   builderState.layoutId = pw.layoutId;
   builderState.fitMode = "manual";
-  builderState.slotToCapture = Array.from({ length: n }, (_, i) => i);
+  builderState.slotToCapture = pw.pickMap ? pw.pickMap.slice() : Array.from({ length: n }, (_, i) => i);
   if (!builderState.slotTransforms || builderState.slotTransforms.length !== n) builderState.slotTransforms = [];
   activeSlot = slot || 0;
   openBuilder();
@@ -3338,8 +3482,9 @@ document.getElementById("pwReset").addEventListener("click", () => {
   drawStrip({ forExport: false });
 });
 document.getElementById("pwRetake").addEventListener("click", () => {
-  pw.retake = activeSlot;
-  pw.cur = activeSlot;
+  const shotIdx = builderState.slotToCapture[activeSlot] ?? activeSlot;
+  pw.retake = shotIdx;
+  pw.cur = shotIdx;
   closeBuilder();
   document.body.classList.remove("pw-edit");
   document.body.classList.add("pw-shoot");

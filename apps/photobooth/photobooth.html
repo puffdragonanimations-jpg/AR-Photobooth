@@ -8,7 +8,7 @@
     />
     <title>Puff Dragon AR Viewer</title>
 
-    <link rel="stylesheet" href="photobooth.css?v=34">
+    <link rel="stylesheet" href="photobooth.css?v=36">
   </head>
 
   <body>
@@ -219,6 +219,12 @@
       <div id="pwBody"></div>
       <div id="pwFoot"><button id="pwBack" class="pwBtn" type="button">Back</button><button id="pwNext" class="pwBtn pri" type="button">Next</button></div>
     </div>
+    <div id="pwPick" aria-hidden="true">
+      <h2 id="pwPickTitle">Pick your best shots</h2>
+      <p>Tap to choose. The number is the order in your strip.</p>
+      <div id="pwPickGrid"></div>
+      <div id="pwPickFoot"><button id="pwPickAgain" class="pwBtn" type="button">Shoot again</button><button id="pwPickGo" class="pwBtn pri" type="button" disabled>Continue</button></div>
+    </div>
     <div id="pwVF"><img id="pwPuffOv" alt=""></div>
     <div id="pwShootBar"><button id="pwPoses" class="pwChip" type="button">&lsaquo; Poses</button><div id="pwCutLbl">Cut 1 / 4</div><button id="pwShootSize" class="pwChip pwSizeBtn" type="button">Puff size</button></div>
 
@@ -268,6 +274,6 @@
       </div>
     </div>
     
-<script src="photobooth.js?v=34"></script>
+<script src="photobooth.js?v=36"></script>
   </body>
 </html>

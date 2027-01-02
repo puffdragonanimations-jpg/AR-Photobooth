@@ -1893,3 +1893,19 @@ body {
   transform: none;
   vertical-align: top;
 }
+
+/* pick your best shots */
+#pwPick{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#fa213f;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}
+body.pw-pick #pwPick{display:flex}
+#pwPick h2{margin:0;font:400 28px "Beautiful Freak","Charlevoix Pro",system-ui,sans-serif;text-transform:uppercase;text-align:center}
+#pwPick p{margin:6px 0 12px;text-align:center;font:400 14px "Charlevoix Pro",system-ui,sans-serif;opacity:.95}
+#pwPickGrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;align-content:start;max-width:760px;width:100%;margin:0 auto;padding:4px}
+.pwThumb{position:relative;overflow:hidden;border:3px solid #fff;border-radius:10px;padding:0;background:#060d3d;cursor:pointer;width:100%}
+.pwThumb img{position:absolute;max-width:none}
+.pwThumb img.pp{width:auto}
+.pwThumb.on{outline:5px solid #fff100;outline-offset:-1px}
+.pwThumb .bd{position:absolute;right:6px;top:6px;min-width:26px;height:26px;border-radius:13px;background:#fff100;color:#060d3d;font:700 15px/26px "Charlevoix Pro",system-ui,sans-serif;text-align:center;display:none}
+.pwThumb.on .bd{display:block}
+#pwPickFoot{display:flex;gap:12px;justify-content:center;padding-top:12px}
+#pwPickFoot .pwBtn{min-width:140px}
+#pwPickFoot .pwBtn:disabled{opacity:.45}
