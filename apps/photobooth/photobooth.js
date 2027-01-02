@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "41";
+const ASSET_VERSION = "42";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -618,6 +618,14 @@ async function startCameraRaw(loose) {
         },
   });
 
+  /* widest lens / lowest zoom the camera offers, so stepping back really shows more */
+  try {
+    if (boothMode === "puff") {
+      const tr = stream.getVideoTracks()[0],
+        cp = tr && tr.getCapabilities ? tr.getCapabilities() : null;
+      if (cp && cp.zoom && cp.zoom.min != null) await tr.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] });
+    }
+  } catch (_) {}
   cameraEl.srcObject = stream;
 
   await waitLoadedMetadata(cameraEl).catch(() => {});
@@ -1973,7 +1981,7 @@ function ensureSlotMapping() {
   const tNext = new Array(n).fill(null).map((_, i) => {
     const prev = tArr[i];
     return {
-      scaleMul: prev?.scaleMul ?? 1,
+      scaleMul: prev?.scaleMul ?? (boothMode === "puff" ? PW_ZOOM0 : 1),
       offsetX: prev?.offsetX ?? 0, // px in canvas-space
       offsetY: prev?.offsetY ?? 0, // px in canvas-space
     };
@@ -2894,8 +2902,10 @@ const pw = {
   busy: false,
   aspects: [],
   // Puff size: phones get a smaller Puff by default so there is room to pose next to it
-  size: matchMedia("(pointer:coarse)").matches || innerWidth < 700 ? 0.7 : 1,
+  size: matchMedia("(pointer:coarse)").matches || innerWidth < 700 ? 1 : 1,
 };
+/* start the editor zoomed OUT: you look smaller next to Puff, like a real photobooth */
+const PW_ZOOM0 = 0.78;
 const PW_SIZES = [
   ["S", 0.55],
   ["M", 0.75],
@@ -3300,7 +3310,7 @@ function pwLayoutVF() {
     botPad = 168,
     side = 14;
   // desktop: keep the guide smaller than the camera view - the space around it is captured too and can be zoomed out to later
-  const roomy = innerWidth >= 900 && matchMedia("(pointer:fine)").matches ? 0.86 : 1;
+  const roomy = innerWidth >= 900 && matchMedia("(pointer:fine)").matches ? 0.94 : 1;
   const aw = (innerWidth - side * 2) * roomy,
     ah = (innerHeight - topPad - botPad) * roomy;
   let w = aw,
@@ -3512,7 +3522,7 @@ function pwRenderEditor() {
   const tr = builderState.slotTransforms[activeSlot];
   const z = document.getElementById("pwZoom");
   z.min = "0.3";
-  z.value = tr ? tr.scaleMul || 1 : 1;
+  z.value = tr ? tr.scaleMul || PW_ZOOM0 : PW_ZOOM0;
 }
 document.getElementById("pwZoom").addEventListener("input", (e) => {
   ensureSlotMapping();
@@ -3521,7 +3531,7 @@ document.getElementById("pwZoom").addEventListener("input", (e) => {
 });
 document.getElementById("pwReset").addEventListener("click", () => {
   ensureSlotMapping();
-  Object.assign(builderState.slotTransforms[activeSlot], { scaleMul: 1, offsetX: 0, offsetY: 0 });
+  Object.assign(builderState.slotTransforms[activeSlot], { scaleMul: PW_ZOOM0, offsetX: 0, offsetY: 0 });
   renderBuilderUI();
   drawStrip({ forExport: false });
 });
