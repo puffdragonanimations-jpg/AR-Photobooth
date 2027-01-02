@@ -1,0 +1,12 @@
+/* Puff Dragon type system
+   Titles  = Beautiful Freak (caps only)   -> var(--f-title)
+   Headers = Charlevoix Pro Bold           -> var(--f-head)
+   Content = Charlevoix Pro Regular        -> var(--f-body)
+   NOTE: Beautiful Freak may not be embedded in a web app without the author's written permission. */
+@font-face{font-family:Freak;src:url(BeautifulFreak.otf) format("opentype");font-display:block}
+@font-face{font-family:BeautifulFreak;src:url(BeautifulFreak.otf) format("opentype");font-display:block}
+@font-face{font-family:"Charlevoix Pro";font-weight:400;src:url(CharlevoixPro-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Charlevoix Pro";font-weight:700;src:url(CharlevoixPro-Bold.woff2) format("woff2");font-display:swap}
+:root{--f-title:Freak,"Arial Black",sans-serif;--f-head:"Charlevoix Pro",system-ui,sans-serif;--f-body:"Charlevoix Pro",system-ui,sans-serif}
+/* body text + form controls default to Charlevoix; titles opt in with Freak */
+html,body,button,input,select,textarea,label,p,span,div{font-family:var(--f-body)}

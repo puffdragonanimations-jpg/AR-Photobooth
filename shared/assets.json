@@ -1,0 +1,517 @@
+{
+ "base": "/shared/",
+ "items": [
+  {
+   "id": "apricot-blossom",
+   "name": "Apricot Blossom",
+   "src": "stickers/apricot-blossom.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "cherry-blossom",
+   "name": "Cherry Blossom",
+   "src": "stickers/cherry-blossom.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "dark-blue-star-1",
+   "name": "Dark Blue Star 1",
+   "src": "stickers/dark-blue-star-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "dark-blue-star-2",
+   "name": "Dark Blue Star 2",
+   "src": "stickers/dark-blue-star-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "dark-blue-star-3",
+   "name": "Dark Blue Star 3",
+   "src": "stickers/dark-blue-star-3.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "src": "stickers/gold.webp",
+   "kind": "sticker",
+   "tags": [
+    "tet"
+   ]
+  },
+  {
+   "id": "green-star-1",
+   "name": "Green Star 1",
+   "src": "stickers/green-star-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "lantern-1",
+   "name": "Lantern 1",
+   "src": "stickers/lantern-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "tet"
+   ]
+  },
+  {
+   "id": "lantern-2",
+   "name": "Lantern 2",
+   "src": "stickers/lantern-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "tet"
+   ]
+  },
+  {
+   "id": "light-blue-star-1",
+   "name": "Light Blue Star 1",
+   "src": "stickers/light-blue-star-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "light-blue-star-2",
+   "name": "Light Blue Star 2",
+   "src": "stickers/light-blue-star-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "orange-star-1",
+   "name": "Orange Star 1",
+   "src": "stickers/orange-star-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "orange-star-2",
+   "name": "Orange Star 2",
+   "src": "stickers/orange-star-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "pink-flower-1",
+   "name": "Pink Flower 1",
+   "src": "stickers/pink-flower-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "pink-flower-2",
+   "name": "Pink Flower 2",
+   "src": "stickers/pink-flower-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "puff-year-1",
+   "name": "Puff Year 1",
+   "src": "stickers/puff-year-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "text"
+   ]
+  },
+  {
+   "id": "red-flower-1",
+   "name": "Red Flower 1",
+   "src": "stickers/red-flower-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "red-flower-2",
+   "name": "Red Flower 2",
+   "src": "stickers/red-flower-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "red-flower-3",
+   "name": "Red Flower 3",
+   "src": "stickers/red-flower-3.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower"
+   ]
+  },
+  {
+   "id": "tangerine-1",
+   "name": "Tangerine 1",
+   "src": "stickers/tangerine-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "tet"
+   ]
+  },
+  {
+   "id": "tangerine-2",
+   "name": "Tangerine 2",
+   "src": "stickers/tangerine-2.webp",
+   "kind": "sticker",
+   "tags": [
+    "tet"
+   ]
+  },
+  {
+   "id": "watermelon",
+   "name": "Watermelon",
+   "src": "stickers/watermelon.webp",
+   "kind": "sticker",
+   "tags": [
+    "tet"
+   ]
+  },
+  {
+   "id": "yellow-star-1",
+   "name": "Yellow Star 1",
+   "src": "stickers/yellow-star-1.webp",
+   "kind": "sticker",
+   "tags": [
+    "star"
+   ]
+  },
+  {
+   "id": "tet-st1",
+   "name": "Puff li xi",
+   "src": "img/st1.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-st2",
+   "name": "Puff sitting flowers",
+   "src": "img/st2.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-st3",
+   "name": "Puff banh chung",
+   "src": "img/st3.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-st5",
+   "name": "Puff dancing",
+   "src": "img/st5.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-st6",
+   "name": "Puff rocket",
+   "src": "img/st6.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-st7",
+   "name": "Puff carp",
+   "src": "img/st7.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-flw-mai",
+   "name": "Mai flower",
+   "src": "img/flw_mai.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-flw-dao",
+   "name": "Dao flower",
+   "src": "img/flw_dao.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-flw-red",
+   "name": "Red flower",
+   "src": "img/flw_red.webp",
+   "kind": "sticker",
+   "tags": [
+    "flower",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-star-y",
+   "name": "Star yellow",
+   "src": "img/star_y.webp",
+   "kind": "sticker",
+   "tags": [
+    "star",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-star-o",
+   "name": "Star orange",
+   "src": "img/star_o.webp",
+   "kind": "sticker",
+   "tags": [
+    "star",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-star-g",
+   "name": "Star green",
+   "src": "img/star_g.webp",
+   "kind": "sticker",
+   "tags": [
+    "star",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-star-b",
+   "name": "Star blue",
+   "src": "img/star_b.webp",
+   "kind": "sticker",
+   "tags": [
+    "star",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-star-n",
+   "name": "Star navy",
+   "src": "img/star_n.webp",
+   "kind": "sticker",
+   "tags": [
+    "star",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-banner",
+   "name": "HPNY bunting",
+   "src": "img/banner.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-canhdao",
+   "name": "Dao branch",
+   "src": "img/canhdao.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-canhmai",
+   "name": "Mai branch",
+   "src": "img/canhmai.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-dao1",
+   "name": "Dao flower 1",
+   "src": "img/dao1.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-dao2",
+   "name": "Dao flower 2",
+   "src": "img/dao2.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-mai1",
+   "name": "Mai flower 1",
+   "src": "img/mai1.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "tet-mai2",
+   "name": "Mai flower 2",
+   "src": "img/mai2.svg",
+   "kind": "sticker",
+   "tags": [
+    "vector",
+    "tet"
+   ]
+  },
+  {
+   "id": "logo-black",
+   "name": "Puff Dragon logo (black)",
+   "src": "img/logo-black.webp",
+   "kind": "logo",
+   "tags": [
+    "brand"
+   ]
+  },
+  {
+   "id": "logo-on-light",
+   "name": "Logo for light / yellow backgrounds",
+   "src": "img/logo-on-light.webp",
+   "kind": "logo",
+   "tags": [
+    "logo"
+   ]
+  },
+  {
+   "id": "logo-on-red",
+   "name": "Logo for Imperial Red",
+   "src": "img/logo-on-red.webp",
+   "kind": "logo",
+   "tags": [
+    "logo"
+   ]
+  },
+  {
+   "id": "logo-on-navy",
+   "name": "Logo for Deep Blue / black",
+   "src": "img/logo-on-navy.webp",
+   "kind": "logo",
+   "tags": [
+    "logo"
+   ]
+  },
+  {
+   "id": "puff-close",
+   "name": "Puff laughing (skip button)",
+   "src": "img/puff-close.webp",
+   "kind": "image",
+   "tags": [
+    "puff"
+   ]
+  },
+  {
+   "id": "tet-st8",
+   "name": "Puff + cherry-blossom branch",
+   "src": "img/st8.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "new-year"
+   ]
+  },
+  {
+   "id": "tet-st9",
+   "name": "Puff + apricot branch",
+   "src": "img/st9.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "new-year"
+   ]
+  },
+  {
+   "id": "tet-st10",
+   "name": "Puff + tangerine tree",
+   "src": "img/st10.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "new-year"
+   ]
+  },
+  {
+   "id": "tet-st11",
+   "name": "Puff + Happy New Year banner",
+   "src": "img/st11.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "new-year"
+   ]
+  },
+  {
+   "id": "tet-st12",
+   "name": "Puff + cherry-blossom branch 2",
+   "src": "img/st12.webp",
+   "kind": "sticker",
+   "tags": [
+    "puff",
+    "new-year"
+   ]
+  }
+ ]
+}
