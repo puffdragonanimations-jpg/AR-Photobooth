@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "39";
+const ASSET_VERSION = "41";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -585,7 +585,14 @@ function waitLoadedMetadata(videoEl, timeoutMs = 6000) {
   });
 }
 
-async function startCamera() {
+let camLock = Promise.resolve();
+function startCamera(loose) {
+  /* never open the camera twice at once (that gives NotReadableError) */
+  const run = camLock.then(() => startCameraRaw(loose));
+  camLock = run.catch(() => {});
+  return run;
+}
+async function startCameraRaw(loose) {
   captureBtn.disabled = true;
   stickersBtn.disabled = true;
   mirrorBtn.disabled = true;
@@ -596,15 +603,19 @@ async function startCamera() {
   if (stream) {
     stream.getTracks().forEach((t) => t.stop());
     stream = null;
+    /* phones need a moment to release the camera before it can be opened again */
+    await new Promise((r) => setTimeout(r, 350));
   }
 
   stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: {
-      facingMode: { ideal: currentFacingMode },
-      width: { ideal: 1280 },
-      height: { ideal: 720 },
-    },
+    video: loose
+      ? true
+      : {
+          facingMode: { ideal: currentFacingMode },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
   });
 
   cameraEl.srcObject = stream;
@@ -658,12 +669,18 @@ async function pwEnsureCamera() {
   const changed = want !== currentFacingMode;
   currentFacingMode = want;
   if (camAlive() && !changed && !cameraEl.paused) return;
-  try {
-    await startCamera();
-  } catch (e) {
-    console.error(e);
-    pbToast("Camera is blocked (" + ((e && e.name) || "error") + "). Allow the camera and use HTTPS.");
+  let err = null;
+  for (let t = 0; t < 3; t++) {
+    try {
+      await startCamera(t === 2);
+      return;
+    } catch (e) {
+      err = e;
+      await new Promise((r) => setTimeout(r, 500));
+    }
   }
+  console.error(err);
+  pbToast("Camera didn't start. Tap Start AR (and allow the camera).");
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && boothMode === "puff" && document.body.classList.contains("pw-shoot") && !camAlive())
@@ -3075,7 +3092,7 @@ function pwRenderWizard() {
     const g = document.createElement("div");
     g.id = "pwLayouts";
     /* no flat cuts: keep portrait / near-square ones (<= 4:3) like Photoism */
-    PW_LAYOUTS.filter((l) => l.id !== "L10" && (Math.max(...pwSlotAspects(l.id)) <= 1.35 || l.id === pw.layoutId)).forEach((l) => {
+    PW_LAYOUTS.filter((l) => l.id !== "L10" && (Math.max(...pwSlotAspects(l.id)) <= 1.35 || l.id === pw.layoutId)).forEach((l, ix) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "pwLay" + (pw.layoutId === l.id ? " sel" : "");
@@ -3093,7 +3110,7 @@ function pwRenderWizard() {
       }
       b.appendChild(pv);
       const t = document.createElement("span");
-      t.textContent = (l.id === "L10" ? "" : l.id.slice(1) + " · ") + l.name;
+      t.textContent = (l.id === "L10" ? "" : ix + 1 + " · ") + l.name;
       t.style.cssText = "font-size:13px;line-height:1.1;text-align:center";
       b.appendChild(t);
       b.addEventListener("click", () => {
