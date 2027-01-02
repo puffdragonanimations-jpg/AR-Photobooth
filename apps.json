@@ -1,0 +1,21 @@
+[
+ {
+  "id": "tet",
+  "label": "TẾT / NEW YEAR",
+  "path": "apps/tet/tet.html",
+  "color": "#ffd23f",
+  "desktop": false,
+  "note": "Pick a scene, then step back until your whole body is in the frame.",
+  "land": "TẾT / LUNAR NEW YEAR"
+ },
+ {
+  "id": "photobooth",
+  "label": "PHOTOBOOTH",
+  "path": "apps/photobooth/photobooth.html",
+  "color": "#fa213f",
+  "desktop": true,
+  "note": "Pick Single photo or Photobooth, choose your style, then hit Start AR.",
+  "land": "PHOTOBOOTH",
+  "note2": "Shoot, then pick your frame colour and Save."
+ }
+]
