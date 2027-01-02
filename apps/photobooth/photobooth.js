@@ -14,7 +14,7 @@ function pbToast(m) {
     t.style.display = "none";
   }, 6000);
 }
-const ASSET_VERSION = "37";
+const ASSET_VERSION = "39";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -648,7 +648,29 @@ startBtn.addEventListener("click", async () => {
   }
 });
 
+let camFacingSet = false;
+function camAlive() {
+  return !!(stream && stream.getVideoTracks().some((t) => t.readyState === "live"));
+}
+/* photobooth = selfie: front camera by default, and bring the camera back if the browser dropped it */
+async function pwEnsureCamera() {
+  const want = camFacingSet ? currentFacingMode : "user";
+  const changed = want !== currentFacingMode;
+  currentFacingMode = want;
+  if (camAlive() && !changed && !cameraEl.paused) return;
+  try {
+    await startCamera();
+  } catch (e) {
+    console.error(e);
+    pbToast("Camera is blocked (" + ((e && e.name) || "error") + "). Allow the camera and use HTTPS.");
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && boothMode === "puff" && document.body.classList.contains("pw-shoot") && !camAlive())
+    pwEnsureCamera();
+});
 flipBtn.addEventListener("click", async () => {
+  camFacingSet = true;
   currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
   startBtn.disabled = false;
   startBtn.textContent = "Restart AR";
@@ -2913,7 +2935,7 @@ function pwPuffBox(sw, sh, poseIdx) {
   const asp = m[0] / m[1];
   /* landscape-ish cut (Photoism style, ~5:4): Puff is big and stands left of
      centre so the two of you sit together in the middle of the picture */
-  const wide = sw / sh > 1.05;
+  const wide = sw / sh > 0.7;
   let h = sh * (wide ? 0.84 : 0.74) * pw.size,
     w = h * asp;
   const maxW = sw * (wide ? 0.46 : 0.62) * pw.size;
@@ -3052,10 +3074,8 @@ function pwRenderWizard() {
     next.textContent = "Next";
     const g = document.createElement("div");
     g.id = "pwLayouts";
-    const phoneUI = !(innerWidth >= 900 && matchMedia("(pointer:fine)").matches);
-    PW_LAYOUTS.filter(
-      (l) => l.id !== "L10" && (!phoneUI || Math.max(...pwSlotAspects(l.id)) <= 1.1 || l.id === pw.layoutId),
-    ).forEach((l) => {
+    /* no flat cuts: keep portrait / near-square ones (<= 4:3) like Photoism */
+    PW_LAYOUTS.filter((l) => l.id !== "L10" && (Math.max(...pwSlotAspects(l.id)) <= 1.35 || l.id === pw.layoutId)).forEach((l) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "pwLay" + (pw.layoutId === l.id ? " sel" : "");
@@ -3243,8 +3263,8 @@ function pwStartShoot() {
   builderState.slotTransforms = [];
   document.body.classList.add("pw-shoot");
   document.body.classList.remove("pw-edit");
-  if (!stream) startBtn.click();
   pwUpdateShoot();
+  pwEnsureCamera();
 }
 function pwUpdateShoot() {
   document.querySelectorAll(".pwSizeBtn").forEach((b) => (b.textContent = "Puff size: " + PW_SIZES[pwSizeLabel()][0]));
@@ -3428,7 +3448,10 @@ function pwPickRefresh() {
     t.querySelector(".bd").textContent = at >= 0 ? String(at + 1) : "";
   });
   document.getElementById("pwPickTitle").textContent = `Pick your ${n} best shot${n > 1 ? "s" : ""} · ${pw.pick.length}/${n}`;
-  document.getElementById("pwPickGo").disabled = pw.pick.length !== n;
+  const go = document.getElementById("pwPickGo"),
+    left = n - pw.pick.length;
+  go.disabled = left !== 0;
+  go.textContent = left === 0 ? "Continue ›" : `Pick ${left} more`;
 }
 document.getElementById("pwPickGo").addEventListener("click", () => {
   if (pw.pick.length !== pw.poses.length) return;
@@ -3486,6 +3509,7 @@ document.getElementById("pwReset").addEventListener("click", () => {
   drawStrip({ forExport: false });
 });
 document.getElementById("pwRetake").addEventListener("click", () => {
+  pwEnsureCamera();
   const shotIdx = builderState.slotToCapture[activeSlot] ?? activeSlot;
   pw.retake = shotIdx;
   pw.cur = shotIdx;
