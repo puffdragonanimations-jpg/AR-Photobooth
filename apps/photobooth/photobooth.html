@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Puff Dragon AR Viewer</title>
+
+    <link rel="stylesheet" href="photobooth.css?v=30">
+  </head>
+
+  <body>
+    <!-- =========================
+         INTRO
+    ========================= -->
+    <div id="introOverlay">
+      <video
+        id="introVideo"
+        autoplay
+        playsinline
+        webkit-playsinline
+        muted
+        preload="auto"
+      >
+        <source id="introMp4" src="" type="video/mp4" />
+        <source id="introWebm" src="" type="video/webm" />
+      </video>
+
+      <img
+        id="introClosePuff"
+        src="../../shared/img/puff-close.webp"
+        alt="Close intro"
+        role="button"
+      />
+
+      <button id="exploreBtn" class="hidden" type="button">Explore</button>
+    </div>
+
+    <!-- =========================
+         MAIN APP
+    ========================= -->
+    <div id="app" class="hidden">
+      <div id="desktopHint">
+        Desktop: drag=move • wheel=zoom • Hold <b>R</b> + drag=rotate
+      </div>
+
+      <video id="camera" autoplay playsinline muted></video>
+
+      <video
+        id="puff"
+        autoplay
+        playsinline
+        webkit-playsinline
+        muted
+        loop
+        preload="metadata"
+        crossorigin="anonymous"
+      ></video>
+
+      <div id="stickerLayer"></div>
+      <div id="idleArt" aria-hidden="true"></div>
+
+      <!-- countdown -->
+      <div id="countdownOverlay" aria-hidden="true">
+        <div id="countdownNumber">Ready,</div>
+      </div>
+
+      <!-- Captured floating panel (photobooth ON) -->
+      <div id="capturedPanel" class="hidden" aria-hidden="true">
+        <div id="capturedHeader">
+          <div class="title">Captured</div>
+          <button id="clearCapturedBtn" type="button">Clear</button>
+        </div>
+        <div id="capturedList"></div>
+        <div id="capturedFooter">
+          <button id="cueBtn" type="button" disabled>Visuals, cue!</button>
+        </div>
+      </div>
+
+      <div id="ui">
+        <div class="ui-row">
+          <button id="start">Start AR</button>
+          <button id="flip" class="secondary" disabled>Flip Camera</button>
+          <button id="mirror" class="secondary" disabled>Mirror: Auto</button>
+        </div>
+
+        <div class="ui-row">
+          <button id="photoboothToggle" class="secondary" disabled>
+            Photobooth: OFF
+          </button>
+          <button id="timingBtn" class="secondary" disabled>Timing: OFF</button>
+          <button id="stickers" class="secondary" disabled>Sticker</button>
+          <button id="filterBtn" class="secondary" disabled>Filter</button>
+          <button id="capture" disabled>Puff It!</button>
+        </div>
+      </div>
+
+      <!-- Sticker panel -->
+      <div id="stickerPanel" aria-hidden="true">
+        <div id="stickerPanelHeader">
+          <div style="color:#fff;font:400 14px "Charlevoix Pro",system-ui,sans-serif">Choose a sticker</div>
+          <button id="stickerClose" class="secondary">Close</button>
+        </div>
+
+        <div class="panelBody">
+          <div id="stickerGrid"></div>
+
+          <div class="panelFooter">
+            <div
+              style="
+                display: flex;
+                gap: 8px;
+                justify-content: center;
+                flex-wrap: wrap;
+              "
+            >
+              <button id="stickerRemove" class="secondary" disabled>
+                Remove last
+              </button>
+              <button id="stickerClear" class="secondary" disabled>
+                Clear all
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter panel -->
+      <div id="filterPanel" aria-hidden="true">
+        <div id="filterPanelHeader">
+          <div style="color:#fff;font:400 14px "Charlevoix Pro",system-ui,sans-serif">Choose a filter</div>
+          <button id="filterClose" class="secondary">Close</button>
+        </div>
+
+        <div class="panelBody">
+          <div id="filterList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================
+         BUILDER OVERLAY
+    ========================= -->
+    <div id="builderOverlay" class="hidden" aria-hidden="true">
+      <div id="builderShell">
+        <div id="builderStageWrap">
+          <div id="builderStage">
+            <canvas id="stripCanvas" width="400" height="1200"></canvas>
+          </div>
+
+          <button id="builderOpenBtn" type="button" class="hidden">Show</button>
+        </div>
+
+        <div id="builderControls">
+          <div id="builderTopbar">
+            <div class="label">Photoshoot Customize</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button id="builderHideBtn" type="button">Hide</button>
+              <button id="builderCloseBtn" type="button">Close</button>
+            </div>
+          </div>
+
+          <div id="builderBody">
+            <div class="ctrlGroup">
+              <div class="ctrlTitle">Frame color</div>
+              <div class="pillRow" id="frameColorRow"></div>
+              <div class="hint" style="margin-top:8px">
+                Logo auto-applies based on frame color.
+              </div>
+            </div>
+
+            <div class="ctrlGroup pwOnly">
+              <div class="ctrlTitle">Your photo</div>
+              <div id="pwEditCuts"></div>
+              <div class="hint" style="margin:8px 0 4px">Drag to move, pinch or slide to zoom. Puff stays put.</div>
+              <input id="pwZoom" type="range" min="1" max="3" step="0.01" value="1">
+            </div>
+
+            <div class="ctrlGroup np">
+              <div class="ctrlTitle">Image fit</div>
+              <div class="pillRow" id="fitModeRow"></div>
+              <div class="hint" style="margin-top:8px">
+                Contain = photo keeps its own shape (a vertical photo stays vertical in a horizontal frame).
+                Smart = auto zoom so the photo fits the frame exactly.
+                Manual = zoom and move the photo yourself; it never leaves the frame.
+              </div>
+            </div>
+
+            <div class="ctrlGroup np">
+              <div class="ctrlTitle">Layout</div>
+              <div class="pillRow" id="layoutRow"></div>
+            </div>
+
+            <div class="ctrlGroup np">
+              <div class="ctrlTitle">Select photos</div>
+              <div class="pillRow" id="slotRow"></div>
+              <div class="hint" style="margin-top:8px">
+                Tap a slot (or tap a panel in preview), then tap a captured photo to assign it.
+              </div>
+              <div style="height:10px"></div>
+              <div id="photoPickGrid"></div>
+            </div>
+
+            <div class="ctrlGroup">
+              <button id="exportStripBtn" type="button">Save &rsaquo;</button>
+              <div class="pwRow pwOnly"><button id="pwReset" class="pwChip" type="button">Reset</button><button id="pwRetake" class="pwChip" type="button">Retake this cut</button><button id="pwRestart" class="pwChip" type="button">Start over</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+    <div id="pwWizard" aria-hidden="true">
+      <div id="pwHead"><h2 id="pwTitle">Choose your layout</h2><div id="pwSteps"><i></i><i></i></div></div>
+      <div id="pwBody"></div>
+      <div id="pwFoot"><button id="pwBack" class="pwBtn" type="button">Back</button><button id="pwNext" class="pwBtn pri" type="button">Next</button></div>
+    </div>
+    <div id="pwVF"><img id="pwPuffOv" alt=""></div>
+    <div id="pwShootBar"><button id="pwPoses" class="pwChip" type="button">&lsaquo; Poses</button><div id="pwCutLbl">Cut 1 / 4</div><span style="width:84px"></span></div>
+
+    <div id="modeOverlay" aria-hidden="true">
+      <h2>Pick your photobooth</h2>
+      <div id="modeCards">
+        <button class="modeCard" data-mode="puff" type="button">
+          <div class="mi"><i style="width:34px;height:56px"></i><i class="u" style="width:34px;height:56px"></i></div>
+          <b>1 · Photo with Puff</b></button>
+        <button class="modeCard" data-mode="friend" type="button">
+          <div class="mi"><i class="c" style="width:30px;height:30px"></i><i class="u" style="width:30px;height:30px"></i><i style="width:8px;height:0"></i><i class="c" style="width:30px;height:30px"></i><i class="u" style="width:30px;height:30px"></i></div>
+          <b>2 · Pose with a friend</b></button>
+        <button class="modeCard" data-mode="classic" type="button">
+          <div class="mi"><i style="width:30px;height:30px;border-radius:50%"></i><i class="u" style="width:46px;height:56px"></i></div>
+          <b>3 · Freestyle</b></button>
+      </div>
+      <div id="modeSub" hidden>
+        <div id="modeCards2">
+          <button class="modeCard" data-photobooth="0" type="button">
+            <div class="mi"><i class="u" style="width:46px;height:56px"></i></div>
+            <b>Single photo</b><small>1 shot</small></button>
+          <button class="modeCard" data-photobooth="1" type="button">
+            <div class="mi"><i style="width:22px;height:26px"></i><i class="u" style="width:22px;height:26px"></i><i style="width:22px;height:26px"></i></div>
+            <b>Photobooth strip</b><small>2–4 shots, pick a layout</small></button>
+        </div>
+      </div>
+      <button id="modeSubBack" type="button" hidden>&lsaquo; Back</button>
+    </div>
+    <button id="hudBtn" type="button" aria-label="Show controls">&#9776;</button>
+    <button id="modeBtn" type="button">Mode</button>
+    <button id="puffSideBtn" type="button">Puff: Left</button>
+    <div id="poseGuide">
+      <div class="pgTitle"><span id="poseLabel">Pose 1</span><span style="opacity:.7">copy this</span></div>
+      <img id="poseImg" alt="Pose to copy" />
+      <div class="pgNav"><button id="posePrev" type="button">&lsaquo;</button><button id="poseNext" type="button">&rsaquo;</button></div>
+    </div>
+
+    <div id="resultOverlay" aria-hidden="true">
+      <h2>puff likeeeee!</h2>
+      <div id="resultStage">
+        <div id="resultCard"><img id="resultImg" alt="Your Puff photo" /></div>
+        <div id="resultName"></div>
+      </div>
+      <div id="resultBtns">
+        <a id="resultDl" href="#" download>Save</a>
+        <button id="resultAgain" type="button">Again</button>
+      </div>
+    </div>
+    
+<script src="photobooth.js?v=29"></script>
+  </body>
+</html>
