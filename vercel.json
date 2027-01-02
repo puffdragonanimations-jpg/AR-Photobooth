@@ -1,0 +1,8 @@
+{
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "Permissions-Policy", "value": "camera=(self), microphone=(self)" }] },
+    { "source": "/(.*)\\.mp4", "headers": [{ "key": "Content-Type", "value": "video/mp4" }] },
+    { "source": "/(.*)\\.webm", "headers": [{ "key": "Content-Type", "value": "video/webm" }] },
+    { "source": "/(index\\.html|apps/.*\\.(html|js|json|css)|shared/assets\\.json)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}
