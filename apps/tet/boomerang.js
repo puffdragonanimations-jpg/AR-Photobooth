@@ -33,9 +33,9 @@ export function recorder(canvas, cfg, seconds) {
     const dur = R.t.map(() => seconds / n), idx = []      // even spacing: plays smoothly everywhere
     for (let l = 0; l < loops; l++) { for (let i = 0; i < n; i++) idx.push(i); for (let i = n - 2; i > 0; i--) idx.push(i) }
     if (enc) {
-      await enc.flush(); enc.close(); if (err) throw err
+      await Promise.race([enc.flush(), new Promise((_, j) => setTimeout(() => j(new Error('encoder timed out')), 15000))]); enc.close(); if (err) throw err
       R.chunks.sort((a, b) => a.ts - b.ts); if (R.chunks.length !== n || !desc || !R.chunks.every(x => x.key)) throw new Error('encoder returned ' + R.chunks.length + ' of ' + n)
-      const small = await squeeze(R.chunks, desc, cfg, idx, w, h, seconds / n).catch(() => null)
+      const small = await Promise.race([squeeze(R.chunks, desc, cfg, idx, w, h, seconds / n).catch(() => null), new Promise(r => setTimeout(() => r(null), 12000))])   // slow phone: keep the quick file instead of waiting
       if (small) return new Blob([mp4(w, h, small.desc, small.b, idx.map(i => dur[i]), small.key)], { type: 'video/mp4' })
       return new Blob([mp4(w, h, desc, idx.map(i => R.chunks[i].b), idx.map(i => dur[i]))], { type: 'video/mp4' })
     }

@@ -119,7 +119,9 @@ const pct = (v, good) => { const i = $('#hint i'); if (v == null) { if (pctV !==
 const hint = (s, keep) => { $('#hint').classList.toggle('on', !!s); const t = $('#hint span'), m = /^(Perfect!)(.*)$/.exec(s || ''); t.textContent = ''; if (m) { const e = document.createElement('em'); e.textContent = m[1]; t.append(e, m[2]) } else t.textContent = s || ''; if (!keep) pct(null) }
 const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), nd = new THREE.Vector2()
 function floorAt(nx, ny) { nd.set(nx, ny); ray.setFromCamera(nd, camera); const p = ray.ray.intersectPlane(ground, hit); return p && p.distanceTo(camera.position) < 12 ? p : null }
-const retScene = new THREE.Scene(), ret = new THREE.Mesh(new THREE.RingGeometry(.26, .32, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, side: THREE.DoubleSide })); ret.renderOrder = 30; ret.visible = false
+const retScene = new THREE.Scene(), ret = new THREE.Mesh(new THREE.RingGeometry(.24, .36, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff100, transparent: true, depthTest: false, side: THREE.DoubleSide })); ret.renderOrder = 30; ret.visible = false
+// easier to see on any floor: a navy outline around the yellow ring and a dot in the middle
+for (const [g, c, o] of [[new THREE.RingGeometry(.36, .42, 48), 0x060d3d, 29.5], [new THREE.RingGeometry(.19, .24, 48), 0x060d3d, 29.5], [new THREE.CircleGeometry(.07, 24), 0xfff100, 30]]) { const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, side: THREE.DoubleSide })); m.renderOrder = o; ret.add(m) }
 const prev = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.52).rotateX(-Math.PI / 2), mat(null)); prev.material.uniforms.op.value = .6; prev.visible = false; prev.renderOrder = 29; retScene.add(prev, ret)
 /** distance at which the scene just fills this screen, in metres */
 const fitD = () => 1.12 * Math.max((S ? S.def.half : 1) * camera.projectionMatrix.elements[0], 1.5 * camera.projectionMatrix.elements[5])
@@ -132,7 +134,7 @@ function place(p) {
 }
 const recIdle = () => { $('#rec').className = capMode === 'photo' ? 'photo' : '' }
 const bar = on => { $('#bar').classList.toggle('on', on); $('#top').classList.toggle('on', on || mode === 'aim' || mode === 'scan'); if (on) recIdle() }
-function aim() { mode = 'aim'; placed = false; if (S) S.root.visible = false; bar(false); hint('Point at the floor and tap') }
+function aim() { mode = 'aim'; placed = false; if (S) S.root.visible = false; bar(false); hint('Point your phone down at the floor, then tap where Puff should stand') }
 let frames = 0, ft = now(), fps = 0, slow = 0, lastT = now()
 function tick(r, cam) {
   renderer = r; camera = cam; const n = now(), dt = Math.min(.1, n - lastT); lastT = n
@@ -221,13 +223,18 @@ function grab() {
   if (want) { const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d', { alpha: false }).drawImage(canvas, 0, 0); const r = want; want = null; c.toBlob(r, 'image/jpeg', .93) }
   if (!cap) return; const e = now() - cap.t0; $('#rec').style.setProperty('--p', Math.min(1, e / REC)); if (cap.r.grab(e)) { const c = cap; cap = null; done(c.r) }
 }
-async function done(r) { beep(1320, .08); setTimeout(() => beep(1320, .08), 140); $('#rec').className = 'wait'; bar(false); $('#top').classList.remove('on'); hint('Making your boomerang'); try { show(await r.finish(2), 'video') } catch (e) { hint('Recording failed: ' + (e.message || e)); await wait(2500); mode = 'preview'; bar(true) } }
+async function done(r) { beep(1320, .08); setTimeout(() => beep(1320, .08), 140); $('#rec').className = 'wait'; bar(false); $('#top').classList.remove('on'); hint('Making your boomerang'); try { show(await Promise.race([r.finish(2), new Promise((_, j) => setTimeout(() => j(new Error('took too long, try again')), 45000))]), 'video') } catch (e) { hint('Recording failed: ' + (e.message || e)); await wait(2500); mode = 'preview'; bar(true) } }
+// same naming as the Photobooth AR: "Puff Dragon_Selfie with Puff_<N>.jpg" (shared counter)
+function saveName(kind, ext) {
+  let n; try { n = parseInt(localStorage.getItem('puff_capture_counter') || '0', 10) + 1; localStorage.setItem('puff_capture_counter', String(n)) } catch (e) { n = Date.now() % 100000 }
+  return `Puff Dragon_${kind === 'photo' ? 'Selfie' : 'Boomerang'} with Puff_${n}.${ext}`
+}
 function show(blob, kind) {
-  const ext = kind === 'photo' ? 'jpg' : blob.type.includes('mp4') ? 'mp4' : 'webm'; file = new File([blob], `puff-${S.id.toLowerCase()}.${ext}`, { type: blob.type.split(';')[0] }); const u = URL.createObjectURL(blob); $('#media').innerHTML = '<div class="pic">' + (kind === 'photo' ? `<img src="${u}" alt="">` : `<video src="${u}" autoplay loop muted playsinline></video>`) + `<span class="stk">${kind === 'photo' ? 'PHOTO' : 'BOOMERANG ↻'}</span></div>`
+  const ext = kind === 'photo' ? 'jpg' : blob.type.includes('mp4') ? 'mp4' : 'webm'; file = new File([blob], saveName(kind, ext), { type: blob.type.split(';')[0] }); const u = URL.createObjectURL(blob); $('#media').innerHTML = '<div class="pic">' + (kind === 'photo' ? `<img src="${u}" alt="">` : `<video src="${u}" autoplay loop muted playsinline></video>`) + `<span class="stk">${kind === 'photo' ? 'PHOTO' : 'BOOMERANG ↻'}</span></div>`
   const can = !!(navigator.canShare && navigator.canShare({ files: [file] }))
   // on iPhone a download lands in Files, where nobody looks; the share sheet has Save Image / Save Video, which go to Photos
   sheet = IOS && can
-  $('#save').href = u; $('#save').download = file.name; $('#save').type = file.type; $('#share').style.display = can ? '' : 'none'
+  $('#save').href = u; $('#save').download = file.name; $('#save').type = file.type
   // inside Zalo, Messenger, Lark and other in-app browsers the Save link can do nothing, so say what does work
   const tip = $('#tip'); tip.textContent = INAPP ? (kind === 'photo' ? 'Save not working? Press and hold the photo, or open this page in ' : 'Save not working? Open this page in ') + (OUT ? OUT.name + '.' : 'Safari or Chrome.') : ''
   if (INAPP && OUT) tip.appendChild(outBtn())
@@ -244,7 +251,6 @@ function fitPic() {
   p.style.width = Math.round(w + B) + 'px'; p.style.height = Math.round(h + B) + 'px'
 }
 addEventListener('resize', () => setTimeout(fitPic, 100))
-$('#share').onclick = () => navigator.share({ files: [file] }).catch(() => { })
 $('#save').onclick = e => { if (!sheet) return; e.preventDefault(); navigator.share({ files: [file] }).catch(err => { if (err.name !== 'AbortError') { sheet = false; $('#save').click() } }) }
 // the photo can be pressed and held to save it: the fallback where the Save link does nothing
 $('#again').onclick = () => { $('#res').classList.remove('on'); $('#media').innerHTML = ''; mode = 'preview'; say = ''; bar(true) }
